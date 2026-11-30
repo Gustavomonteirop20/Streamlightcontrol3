@@ -56,7 +56,7 @@ public sealed class AutomationController : IDisposable
             var segment = d.ZoneMethod == "segment";
             var count = segment ? Math.Min(d.ZoneCount, 16) : d.ZoneCount;
             var vis = GoveeDeviceConfig.ParseZones(d.VisibleZones, count).ToList();
-            return vis.Count == 0 ? null : new ZoneSetup(count, vis, segment);
+            return vis.Count == 0 ? null : new ZoneSetup(count, vis, segment, d.OnlyVisibleZones, ColorUtil.ParseHex(d.RestZonesColor));
         };
         Queue = new AutomationQueue(Engine, () => _targets, () => Settings.Queue);
         BetterTok = new BetterTokClient(Errors);

@@ -237,6 +237,26 @@
                                 <TextBox Text="{Binding VisibleZones, UpdateSourceTrigger=LostFocus}" ui:Hint.Text="bijv. 1-3, 18-20"/>
                                 <Button Style="{StaticResource SecondaryButton}" Content="Laat alleen deze zones oplichten" Margin="0,8,0,0" HorizontalAlignment="Stretch" Click="ZonesShowVisible_Click"
                                         ToolTip="Controle: de zones die je invulde worden 5 seconden warm geel, de rest gaat uit."/>
+                                <CheckBox Style="{StaticResource Switch}" Content="Alleen deze zones laten veranderen tijdens shows" Margin="0,14,0,0"
+                                          IsChecked="{Binding OnlyVisibleZones}"
+                                          ToolTip="Aan: bij elke show (gifts, follows, binnenkomst, Spotify, flitsen) veranderen alleen de zones die op stream te zien zijn. De rest van de strip blijft de hele tijd dezelfde vaste kleur."/>
+                                <Grid Margin="0,8,0,0" IsEnabled="{Binding OnlyVisibleZones}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Kleur van de rest" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    <TextBox Grid.Column="1" Text="{Binding RestZonesColor, UpdateSourceTrigger=LostFocus}" ui:Hint.Text="#000000 = uit"
+                                             ToolTip="Kleurcode van de zones die niet op stream te zien zijn. #000000 = uit, bijv. #3A1A08 = zacht warm licht."/>
+                                    <Border Grid.Column="2" Width="30" Height="30" CornerRadius="6" Margin="8,0,0,0" BorderThickness="1" BorderBrush="{StaticResource LineStrongBrush}"
+                                            Background="{Binding RestZonesColor}"/>
+                                </Grid>
+                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0" IsEnabled="{Binding OnlyVisibleZones}">
+                                    <Button Style="{StaticResource GhostButton}" Content="Uit" Padding="10,0" Height="28" Click="RestColor_Click"/>
+                                    <Button Style="{StaticResource GhostButton}" Content="Zacht warm" Padding="10,0" Height="28" Click="RestColor_Click"/>
+                                    <Button Style="{StaticResource GhostButton}" Content="Zacht paars" Padding="10,0" Height="28" Click="RestColor_Click"/>
+                                </StackPanel>
                                 <CheckBox Style="{StaticResource Switch}" Content="Rustige shows (minder knipperen)" Margin="0,12,0,0"
                                           IsChecked="{Binding DataContext.Settings.Lighting.CalmShows, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                           ToolTip="Zoals in je voorbeeldfilmpje: per stuk van het nummer één kleur, geen witte flitsen; de zichtbare zones bewegen op elke beat (onder de 3 wissels per seconde). De zichtbare zones bewegen op de beat (om-en-om, vullen, looplicht, vanuit het midden, ademen); de rest van de strip is een rustige gloed. Uit = de felle festival-shows."/>

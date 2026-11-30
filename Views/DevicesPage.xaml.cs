@@ -338,6 +338,12 @@ public partial class DevicesPage : UserControl, IPageActivated
 
     private void ZonesStop_Click(object sender, RoutedEventArgs e) => _zoneCts?.Cancel();
 
+    private void RestColor_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selected == null || sender is not Button { Content: string text }) return;
+        _selected.RestZonesColor = text switch { "Zacht warm" => "#3A1A08", "Zacht paars" => "#1E0A33", _ => "#000000" };
+    }
+
     private async void ZonesShowVisible_Click(object sender, RoutedEventArgs e)
     {
         if (_selected == null) return;

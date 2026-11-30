@@ -59,6 +59,24 @@ public sealed class GoveeDeviceConfig : ObservableObject
     /// <summary>Zones die op stream te zien zijn, bijv. "1-3, 18-20" (leeg = nog niet ingesteld).</summary>
     public string VisibleZones { get => _visibleZones; set => Set(ref _visibleZones, value?.Trim() ?? ""); }
 
+    private bool _onlyVisibleZones;
+    /// <summary>Tijdens shows verandert alleen de kleur van de zichtbare zones; de rest blijft vast (uit of een vaste kleur).</summary>
+    public bool OnlyVisibleZones { get => _onlyVisibleZones; set => Set(ref _onlyVisibleZones, value); }
+
+    private string _restZonesColor = "#000000";
+    /// <summary>Kleur van de zones die niet op stream te zien zijn (#000000 = uit).</summary>
+    public string RestZonesColor
+    {
+        get => _restZonesColor;
+        set
+        {
+            var v = (value ?? "").Trim();
+            if (!v.StartsWith('#')) v = "#" + v;
+            if (!System.Text.RegularExpressions.Regex.IsMatch(v, "^#[0-9A-Fa-f]{6}$")) v = "#000000";
+            Set(ref _restZonesColor, v.ToUpperInvariant());
+        }
+    }
+
     /// <summary>"1-3, 18-20" → {1,2,3,18,19,20} (alleen geldige nummers tot ZoneCount).</summary>
     public static SortedSet<int> ParseZones(string text, int max)
     {
@@ -313,7 +331,7 @@ public sealed class OverlayOptions : ObservableObject
 
 public sealed class AppSettings
 {
-    public int Version { get; set; } = 33;
+    public int Version { get; set; } = 34;
     public BetterTokOptions BetterTok { get; set; } = new();
     public ObservableCollection<GoveeDeviceConfig> Devices { get; set; } = new();
     public ObservableCollection<LightShow> Shows { get; set; } = new();

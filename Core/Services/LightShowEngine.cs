@@ -95,7 +95,7 @@ public sealed class LightShowEngine
                         Emit(show, i, rep, "#000000", 0, false, Progress());
                         if (!Allowed(stepStart)) { }
                         else if (black) await ForAll(ips, ip => SetColor(ip, (0, 0, 0), token));
-                        else await ForAll(ips, ip => SetPower(ip, false, token));
+                        else await ForAll(ips, ip => OnlyVisibleZones(ip) != null ? SetColor(ip, (0, 0, 0), token) : SetPower(ip, false, token));
                         current = (0, 0, 0);
                         await HoldUntil(clock, stepStart + step.DurationMs, token);
                         continue;
@@ -327,6 +327,13 @@ public sealed class LightShowEngine
         }
     }
 
+    /// <summary>Zones van deze lamp als "alleen de zichtbare zones veranderen" aan staat, anders null.</summary>
+    private ZoneSetup? OnlyVisibleZones(string ip)
+    {
+        try { return Zones?.Invoke(ip) is { OnlyVisible: true, Visible.Count: > 0 } z ? z : null; }
+        catch { return null; }
+    }
+
     private ZoneSetup? ZonesFor(string ip, LightingOptions opt)
     {
         if (!opt.ZoneEffects) return null;
@@ -358,6 +365,7 @@ public sealed class LightShowEngine
 
     private async Task SendZonesAsync(string ip, ZoneSetup z, IReadOnlyList<(byte r, byte g, byte b)> zones, (byte r, byte g, byte b) main, CancellationToken token)
     {
+        zones = z.Mask(zones);   // "alleen de zichtbare zones veranderen": de rest blijft altijd vast
         long since;
         bool known;
         lock (_gate) known = _directSince.TryGetValue(ip, out since);
@@ -482,6 +490,12 @@ public sealed class LightShowEngine
     /// standaardcommando, want de directe modus valt na een minuut zonder data terug.</param>
     private async Task SetColor(string ip, (byte r, byte g, byte b) c, CancellationToken token, bool persistent = false)
     {
+        // Alleen de zichtbare zones mogen veranderen: de kleur gaat via de zones, de rest blijft vast
+        if (!persistent && OnlyVisibleZones(ip) is { } only)
+        {
+            await SendZonesAsync(ip, only, Enumerable.Repeat(c, only.Count).ToList(), c, token);
+            return;
+        }
         var direct = _options().DirectColor;
         long since;
         bool known;
@@ -515,7 +529,7 @@ public sealed class LightShowEngine
     }
 
     private Task FlashOff(string ip, FlashMode mode, CancellationToken token) =>
-        mode == FlashMode.PowerToggle ? SetPower(ip, false, token) : SetColor(ip, (0, 0, 0), token);
+        mode == FlashMode.PowerToggle && OnlyVisibleZones(ip) == null ? SetPower(ip, false, token) : SetColor(ip, (0, 0, 0), token);
 
     // ------- direct bedienen (Quick Actions / Device Manager) -------
 

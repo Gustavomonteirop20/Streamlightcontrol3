@@ -1,7 +1,21 @@
 namespace StreamLightControl2.Core.Services;
 
-/// <summary>Zones van één strip: hoeveel er zijn, welke op stream te zien zijn en via welke methode.</summary>
-public sealed record ZoneSetup(int Count, IReadOnlyList<int> Visible, bool Segment);
+/// <summary>
+/// Zones van één strip: hoeveel er zijn, welke op stream te zien zijn en via welke methode.
+/// OnlyVisible: tijdens shows verandert alleen de kleur van de zichtbare zones; de rest krijgt altijd Rest (zwart = uit).
+/// </summary>
+public sealed record ZoneSetup(int Count, IReadOnlyList<int> Visible, bool Segment, bool OnlyVisible = false, (byte r, byte g, byte b) Rest = default)
+{
+    /// <summary>Alle zones buiten beeld op de vaste restkleur zetten (alleen als OnlyVisible aan staat).</summary>
+    public IReadOnlyList<(byte r, byte g, byte b)> Mask(IReadOnlyList<(byte r, byte g, byte b)> zones)
+    {
+        if (!OnlyVisible) return zones;
+        var vis = new HashSet<int>(Visible);
+        var outp = new List<(byte r, byte g, byte b)>(Count);
+        for (var i = 0; i < Count; i++) outp.Add(vis.Contains(i + 1) && i < zones.Count ? zones[i] : Rest);
+        return outp;
+    }
+}
 
 /// <summary>
 /// Festival-effecten op de stukjes strip die op stream te zien zijn (zoals een hardstyle-tent: beams om-en-om,

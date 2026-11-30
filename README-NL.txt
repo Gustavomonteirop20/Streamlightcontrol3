@@ -328,6 +328,13 @@ Sound en show lopen gelijk: de app rekent vanaf het moment van de tip (DonateWav
 Versie 3.18: de overlay laat een tip iets later zien dan het moment van de tip (ontvangen + animatie en
 geluid laden). Daarom start het licht standaard 1000 ms later ("Licht later laten beginnen dan de tip" op de
 DonateWave-kaart, 0–5000 ms). Loopt het licht nog vóór op de sound: hoger zetten; loopt het achter: lager.
+ALLEEN DE ZONES OP STREAM (versie 3.41) – Device Manager › lamp › zones.
+"Alleen deze zones laten veranderen tijdens shows": bij elke show (gifts, follows, binnenkomst, Spotify, flitsen,
+drop-klap) veranderen alleen de zones die je bij "Welke zones zie je op stream?" invulde (bijv. 11-20). De rest van
+de strip houdt de hele tijd één vaste kleur: uit (#000000), zacht warm, zacht paars of een eigen kleurcode.
+De lamp gaat daarbij nooit helemaal uit (anders zou de rest ook uitgaan); "uit" in een show = zwart op de zichtbare zones.
+Staan je zones al ingevuld, dan staat dit na de update vanzelf aan met de rest uit.
+
 HELDERHEID + BINNENKOMST 1× PER LIVE (versie 3.40)
 Helderheid: linksonder in de app staat "Helderheid shows" met het percentage. Klik erop: schuifje en knoppen
 25/50/75/100%. Geldt voor elke show (gifts, follows, binnenkomst, Spotify) en werkt meteen, ook tijdens een show.

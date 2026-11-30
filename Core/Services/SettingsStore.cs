@@ -430,7 +430,14 @@ public sealed class SettingsStore : IDisposable
             s.Version = 33;
             changed = true;
         }
-        if (changed && s.Version < 33) s.Version = 33;
+        if (startVersion < 34)
+        {
+            // Versie 34: wie al zones "op stream" heeft ingevuld, krijgt "alleen die zones laten veranderen" aan (rest uit)
+            foreach (var d in s.Devices.Where(d => d.VisibleZones.Length > 0)) d.OnlyVisibleZones = true;
+            s.Version = 34;
+            changed = true;
+        }
+        if (changed && s.Version < 34) s.Version = 34;
         return changed;
     }
 
