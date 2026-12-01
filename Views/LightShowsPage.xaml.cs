@@ -208,22 +208,28 @@ public partial class LightShowsPage : UserControl, IPageActivated
     {
         // Eerst de kleuren kiezen, dan de sound
         var menu = new ContextMenu { PlacementTarget = FromSoundButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
-        foreach (var p in ShowGenerator.Palettes)
+        foreach (var style in new[] { ShowStyle.Festival, ShowStyle.Video })
         {
-            var item = new MenuItem { Header = p.Name, Tag = p.Key };
-            item.Click += async (_, _) =>
+            if (style == ShowStyle.Video) menu.Items.Add(new Separator());
+            menu.Items.Add(new MenuItem { Header = style == ShowStyle.Festival ? "Festival / rave (flitsen, kleur op elke kick)" : "Zoals Nick z'n video (rustiger)", IsEnabled = false });
+            foreach (var p in ShowGenerator.Palettes)
             {
-                var dlg = new Microsoft.Win32.OpenFileDialog { Title = "Sound kiezen voor de nieuwe show", Filter = SoundDecoder.Filter };
-                if (dlg.ShowDialog() == true) await MakeFromSoundAsync(dlg.FileName, p.Key);
-            };
-            menu.Items.Add(item);
+                var item = new MenuItem { Header = "   " + p.Name };
+                var st = style; var key = p.Key;
+                item.Click += async (_, _) =>
+                {
+                    var dlg = new Microsoft.Win32.OpenFileDialog { Title = "Sound kiezen voor de nieuwe show", Filter = SoundDecoder.Filter };
+                    if (dlg.ShowDialog() == true) await MakeFromSoundAsync(dlg.FileName, key, st);
+                };
+                menu.Items.Add(item);
+            }
         }
         menu.IsOpen = true;
     }
 
     private bool _making;
 
-    private async Task MakeFromSoundAsync(string path, string paletteKey)
+    private async Task MakeFromSoundAsync(string path, string paletteKey, ShowStyle style = ShowStyle.Festival)
     {
         if (_making) return;
         _making = true;
@@ -237,7 +243,7 @@ public partial class LightShowsPage : UserControl, IPageActivated
             {
                 var (mono, rate) = SoundDecoder.Decode(path);
                 var analysis = ShowGenerator.Analyze(mono, rate);
-                return (ShowGenerator.Generate(analysis, name, paletteKey), analysis);
+                return (ShowGenerator.Generate(analysis, name, paletteKey, style), analysis);
             });
             show.Name = UniqueName(show.Name);
             // Snelle of veilige versie, net als de andere shows

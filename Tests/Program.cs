@@ -1511,6 +1511,35 @@ TestSync("Showmaker: hoort 160 BPM, de kicks, groove/melodie/drop en maakt een s
     True(file.AddTo(s, false).PlayExact, "geïmporteerd: precies afspelen");
 });
 
+TestSync("Showmaker festival: flitsen op de drop, kleur op elke kick, black-out voor de drop, nooit > 2 flitsen/s", () =>
+{
+    var (x, rate, kinds) = SynthSong();
+    var a = ShowGenerator.Analyze(x, rate);
+    foreach (var pal in ShowGenerator.Palettes)
+    {
+        var show = ShowGenerator.Generate(a, "♪ Rave", pal.Key, ShowStyle.Festival);
+        True(show.PlayExact, "speelt precies af");
+        True(Math.Abs(show.TotalDurationMs - a.DurationMs) <= 5, "even lang als de sound");
+        True(show.Steps.All(st => st.DurationMs >= 50), "geen te korte stappen");
+        long t = 0; var flashes = new List<long>(); var timeline = new List<(long at, LightStep st)>();
+        foreach (var st in show.Steps)
+        {
+            if (st.Kind == StepKind.Off || st.ColorHex == "#FFFFFF") flashes.Add(t);
+            timeline.Add((t, st)); t += st.DurationMs;
+        }
+        var whites = show.Steps.Count(st => st.ColorHex == "#FFFFFF");
+        True(whites >= 8, $"{pal.Key}: witte flitsen ({whites})");
+        True(show.Steps.Where(st => st.ColorHex == "#FFFFFF").All(st => st.DurationMs <= 200), "flitsen kort");
+        True(flashes.All(o => flashes.Count(y => y >= o && y < o + 1000) <= 2), $"{pal.Key}: hooguit 2 flitsen per seconde");
+        // drop: elke beat een andere kleur
+        var beat = 60000.0 / 160; var bar = beat * 4;
+        var dropColors = Enumerable.Range(16, 4).SelectMany(b => Enumerable.Range(0, 4).Select(k => timeline.Last(p => p.at <= 250 + b * bar + k * beat + 150).st.ColorHex)).Distinct().Count();
+        True(dropColors >= 3, $"{pal.Key}: drop in {dropColors} kleuren");
+        True(show.Steps.Count >= 4 * a.Bars.Count, $"{pal.Key}: veel gebeurt ({show.Steps.Count} stappen)");
+        True(Presets.ParseData(show.SafeData).All(st => st.DurationMs >= 550 && st.ColorHex != "#FFFFFF"), "veilige versie zonder flitsen");
+    }
+});
+
 TestSync("Showmaker: .wav lezen (16/24-bit, stereo, float) en duidelijke fout bij stilte of onzin", () =>
 {
     byte[] Wav(int rate, short ch, short bits, short fmt, Func<int, int, double> sample, int frames)

@@ -328,6 +328,12 @@ Sound en show lopen gelijk: de app rekent vanaf het moment van de tip (DonateWav
 Versie 3.18: de overlay laat een tip iets later zien dan het moment van de tip (ontvangen + animatie en
 geluid laden). Daarom start het licht standaard 1000 ms later ("Licht later laten beginnen dan de tip" op de
 DonateWave-kaart, 0–5000 ms). Loopt het licht nog vóór op de sound: hoger zetten; loopt het achter: lager.
+FESTIVAL-SHOWMAKER (versie 3.43) – Lichtshows › "Show maken van een sound…" › Festival / rave.
+In de drop op elke kick een andere kleur, een witte flits op beat 1 en 3, een grote flits op de eerste klap van de
+drop en twee kleuren om-en-om als lasers. De groove wisselt per beat met een flits per twee maten, de melodie pompt
+in twee kleuren, en de opbouw versnelt naar halve beats met een black-out vlak voor de drop. Nooit meer dan 2
+flitsen (wit of zwart) per seconde, dus geen stroboscoop. De rustigere stijl "Zoals Nick z'n video" blijft kiesbaar.
+
 SHOWMAKER BETER (versie 3.42)
 De showmaker bepaalt het tempo nu door te kijken welk beat-rooster het best op de kicks valt (en verfijnt dat), in
 plaats van een grove schatting. Op 49 dono-sounds kwam het tempo bij bijna alle nummers overeen met eerder precies

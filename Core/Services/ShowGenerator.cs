@@ -11,6 +11,9 @@ public sealed record GeneratorPalette(string Key, string Name, string Main, stri
 public sealed record SoundAnalysis(double Bpm, double BeatMs, long FirstBeatMs, IReadOnlyList<long> Kicks,
     IReadOnlyList<BarKind> Bars, long MusicStartMs, long DurationMs);
 
+/// <summary>Stijl van de showmaker: festival (rave, flitsen, kleur op elke kick) of zoals Nick z'n video.</summary>
+public enum ShowStyle { Festival, Video }
+
 /// <summary>Soort maat: stil, rustig, groove (met hi-hats), melodie (zonder hats), drop (zwaarste bas), opbouw (vlak voor een drop).</summary>
 public enum BarKind { Silent, Break, Groove, Melodic, Drop, Build }
 
@@ -34,6 +37,9 @@ public static class ShowGenerator
 
     public const int TickMs = 70;          // donkere tik op de beat
     public const int MaxDarkPerSecond = 2;
+    /// <summary>Flitsen (wit of zwart) samen: hooguit 2 per seconde – nooit een stroboscoop.</summary>
+    public const int MaxFlashesPerSecond = 2;
+    public const int FlashMs = 80;
     private const int Rate = 12000;        // analyse-samplerate (5 ms = precies 60 samples, geen afrondingsdrift)
     private const int HopMs = 5;
 
@@ -151,10 +157,10 @@ public static class ShowGenerator
     public static LightShow Generate(float[] mono, int sampleRate, string name, string paletteKey = "nick") =>
         Generate(Analyze(mono, sampleRate), name, paletteKey);
 
-    public static LightShow Generate(SoundAnalysis a, string name, string paletteKey = "nick")
+    public static LightShow Generate(SoundAnalysis a, string name, string paletteKey = "nick", ShowStyle style = ShowStyle.Video)
     {
         var pal = Palettes.FirstOrDefault(p => p.Key == paletteKey) ?? Palettes[0];
-        var fast = Steps(a, pal);
+        var fast = style == ShowStyle.Festival ? Finish(FestivalRaw(a, pal), a, pal) : Steps(a, pal);
         var safe = SafeSteps(a, pal);
         var show = new LightShow
         {
@@ -166,6 +172,123 @@ public static class ShowGenerator
             SafeData = Presets.ToData(safe),
         };
         return show;
+    }
+
+    private record struct Raw(long At, string Hex, int Bri, string? B, bool Off, bool Flash);
+
+    /// <summary>
+    /// Festival/rave: in de drop op elke kick een andere kleur met een witte flits op beat 1 en 3, op de eerste drop een
+    /// grote flits; groove wisselt per beat met een flits per maat; melodie pompt in twee kleuren; opbouw versnelt naar
+    /// halve beats en eindigt met een black-out vlak voor de drop. Altijd hooguit 2 flitsen per seconde.
+    /// </summary>
+    private static List<Raw> FestivalRaw(SoundAnalysis a, GeneratorPalette pal)
+    {
+        var raw = new List<Raw>();
+        void Add(double at, string hex, int bri = 100, string? b = null, bool off = false, bool flash = false) => raw.Add(new((long)Math.Round(at), hex, bri, b, off, flash));
+        var beat = a.BeatMs; var barMs = beat * 4;
+        double Snap(double t)
+        {
+            var best = t; var bd = 45.0;
+            foreach (var k in a.Kicks) { var d = Math.Abs(k - t); if (d < bd) { bd = d; best = k; } if (k > t + 50) break; }
+            return best;
+        }
+        Add(0, pal.Pump, 25);
+        var dropCount = 0; var grooveCount = 0;
+        for (var i = 0; i < a.Bars.Count; i++)
+        {
+            var t0 = a.FirstBeatMs + i * barMs;
+            var prev = i > 0 ? a.Bars[i - 1] : BarKind.Silent;
+            switch (a.Bars[i])
+            {
+                case BarKind.Silent:
+                    Add(Snap(t0), pal.Pump, 25);
+                    break;
+                case BarKind.Break:
+                    Add(Snap(t0), pal.Pump, 60);
+                    Add(Snap(t0 + 2 * beat), pal.Heavy, 45);
+                    break;
+                case BarKind.Drop:
+                {
+                    dropCount++;
+                    var first = prev != BarKind.Drop;
+                    var cycle = new[] { pal.Heavy, pal.Main, pal.Pump, pal.Main };
+                    for (var bt = 0; bt < 4; bt++)
+                    {
+                        var t = Snap(t0 + bt * beat);
+                        var col = cycle[(bt + dropCount) % 4];
+                        var beams = dropCount % 2 == 0 && bt % 2 == 1;   // twee kleuren om-en-om, als lasers
+                        if (bt % 2 == 0)
+                        {
+                            Add(t, "#FFFFFF", 100, flash: true);
+                            Add(t + (first && bt == 0 ? 160 : FlashMs), col, 100, beams ? pal.Pump : null);
+                        }
+                        else Add(t, col, 100, beams ? (col == pal.Pump ? pal.Heavy : pal.Pump) : null);
+                    }
+                    break;
+                }
+                case BarKind.Groove:
+                {
+                    grooveCount++;
+                    for (var bt = 0; bt < 4; bt++)
+                    {
+                        var t = Snap(t0 + bt * beat);
+                        var col = bt % 2 == 0 ? pal.Main : pal.Pump;
+                        if (bt == 0 && grooveCount % 2 == 1) { Add(t, "#FFFFFF", 100, flash: true); Add(t + FlashMs, col); }
+                        else Add(t, col, bt % 2 == 0 ? 100 : 80);
+                    }
+                    break;
+                }
+                case BarKind.Melodic:
+                    Add(Snap(t0), pal.Main, 100);
+                    Add(Snap(t0 + beat), pal.Main, 70);
+                    Add(Snap(t0 + 2 * beat), pal.Heavy, 100);
+                    Add(Snap(t0 + 3 * beat), pal.Heavy, 70);
+                    break;
+                case BarKind.Build:
+                    // versnellen: halve beats in twee kleuren, laatste beat black-out → de drop slaat in met een flits
+                    for (var h = 0; h < 6; h++) Add(Snap(t0 + h * beat / 2), h % 2 == 0 ? pal.Main : pal.Pump, 100 - h * 6);
+                    Add(Snap(t0 + 3 * beat), "#000000", 1, off: true);
+                    break;
+            }
+        }
+        Add(a.DurationMs, "#000000", 1, off: true);
+        return raw;
+    }
+
+    /// <summary>Losse momenten → stappen: op volgorde, hooguit 2 flitsen (wit of zwart) per seconde, geen te korte stappen.</summary>
+    private static List<LightStep> Finish(List<Raw> raw, SoundAnalysis a, GeneratorPalette pal)
+    {
+        raw = raw.Where(r => r.At >= 0 && r.At <= a.DurationMs).OrderBy(r => r.At).ToList();
+        var steps = new List<LightStep>();
+        var flashes = new List<long>();
+        for (var i = 0; i < raw.Count - 1; i++)
+        {
+            var r = raw[i];
+            var dur = (int)(raw[i + 1].At - r.At);
+            if (dur <= 0) continue;
+            var isFlash = r.Flash || r.Off;
+            var allowed = !isFlash || flashes.Count(d => r.At - d < 1000) < MaxFlashesPerSecond;
+            LightStep st;
+            if (!allowed)
+            {
+                // te veel flitsen: wit → gewoon de volgende kleur, zwart → gedimde vorige kleur
+                if (r.Flash) { if (steps.Count > 0) steps[^1].DurationMs = Math.Min(60000, steps[^1].DurationMs + dur); continue; }
+                var prev = steps.LastOrDefault(x => x.Kind == StepKind.Color && x.ColorHex != "#FFFFFF");
+                st = LightStep.Color(prev?.ColorHex ?? pal.Main, 1, 20);
+            }
+            else if (r.Off) { st = LightStep.Off(1); flashes.Add(r.At); }
+            else if (r.Flash) { st = LightStep.Color("#FFFFFF", 1, 100); flashes.Add(r.At); }
+            else st = r.B != null ? LightStep.Split(r.Hex, r.B, 1, r.Bri) : LightStep.Color(r.Hex, 1, r.Bri);
+            st.DurationMs = Math.Min(60000, dur);
+            if (dur < 60 && steps.Count > 0 && !r.Flash) { steps[^1].DurationMs = Math.Min(60000, steps[^1].DurationMs + dur); continue; }
+            if (steps.Count > 0 && Same(steps[^1], st) && steps[^1].DurationMs + dur <= 60000) { steps[^1].DurationMs += dur; continue; }
+            var left = dur;
+            while (left > 0) { var part = st.Clone(); part.DurationMs = Math.Max(50, Math.Min(60000, left)); steps.Add(part); left -= part.DurationMs; }
+        }
+        if (steps.Count == 0) steps.Add(LightStep.Color(pal.Pump, (int)Math.Clamp(a.DurationMs, 50, 60000), 25));
+        var total = steps.Sum(x => (long)x.DurationMs);
+        if (total < a.DurationMs) steps[^1].DurationMs = (int)Math.Min(60000, steps[^1].DurationMs + (a.DurationMs - total));
+        return steps;
     }
 
     /// <summary>De snelle (precieze) versie: elke stap op de kicks.</summary>
