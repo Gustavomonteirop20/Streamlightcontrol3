@@ -19,7 +19,8 @@ public enum BarKind { Silent, Break, Groove, Melodic, Drop, Build }
 ///   · groove (kicks + hi-hats): per maat een donkere tik → amber → rood;
 ///   · melodie (zonder hi-hats): rood dat op elke kick pompt;
 ///   · opbouw (bas valt weg vlak voor de drop): rood ↔ gedimd op elke beat, laatste beat donker;
-///   · drop (zwaarste bas): blauw met een donkere tik op de beat en om de maat amber tussen het blauw.
+///   · drop (zwaarste bas): blauw met een donkere tik op de beat en om de maat amber tussen het blauw;
+///   · rustig stuk (intro, zang): zacht wisselen tussen amber en blauw om de 2 beats.
 /// Alles op de gemeten kicks, geen wit, hooguit 2 donkere tikken per seconde. Speelt precies af (PlayExact).
 /// </summary>
 public static class ShowGenerator
@@ -38,7 +39,10 @@ public static class ShowGenerator
 
     // ------------------------------------------------------------------ analyse
 
-    public static SoundAnalysis Analyze(float[] mono, int sampleRate)
+    public static SoundAnalysis Analyze(float[] mono, int sampleRate) => Analyze(mono, sampleRate, null);
+
+    /// <summary>Analyse; knownBpm = tempo dat al bekend is (bijv. eerder precies gemeten), anders zelf bepalen.</summary>
+    public static SoundAnalysis Analyze(float[] mono, int sampleRate, double? knownBpm)
     {
         if (sampleRate <= 0 || mono.Length < sampleRate / 2) throw new InvalidDataException("De sound is te kort (minder dan een halve seconde).");
         var x = Resample(mono, sampleRate);
@@ -89,22 +93,9 @@ public static class ShowGenerator
             kicks.Add(t); peaks.Add(envLo[i]);
         }
 
-        // Tempo: autocorrelatie van de aanzetten (60–200 BPM), daarna in het bereik 90–180
-        var onset = new double[n];
-        for (var i = 1; i < n; i++) onset[i] = Math.Max(0, envLo[i] - envLo[i - 1]) + 0.3 * Math.Max(0, envAll[i] - envAll[i - 1]);
-        var mean = onset.Average();
-        for (var i = 0; i < n; i++) onset[i] -= mean;
-        double bestLag = 500, bestVal = double.MinValue;
-        for (var lagMs = 300; lagMs <= 1000; lagMs += HopMs)
-        {
-            var lag = lagMs / HopMs; double sum = 0;
-            for (var i = 0; i + lag < n; i++) sum += onset[i] * onset[i + lag];
-            sum /= Math.Max(1, n - lag);
-            if (sum > bestVal) { bestVal = sum; bestLag = lagMs; }
-        }
-        // verfijnen met de kick-afstanden (mediaan van afstanden rond de beat)
-        var gaps = kicks.Zip(kicks.Skip(1), (p, q) => (double)(q - p)).Where(g => Math.Abs(g - bestLag) < bestLag * 0.12).OrderBy(g => g).ToList();
-        var beat = gaps.Count >= 8 ? gaps[gaps.Count / 2] : bestLag;
+        // Tempo: welk beat-rooster (86–210 BPM) valt het best op de kicks? Een rooster telt mee voor elke kick die erop
+        // valt en verliest punten voor elke beat zonder kick (zo wint niet vanzelf het dubbele tempo).
+        var beat = knownBpm is > 40 and < 400 ? 60000.0 / knownBpm.Value : BestBeat(kicks, musicStartMs, durationMs);
         var bpm = 60000.0 / beat;
         while (bpm < 90) { bpm *= 2; beat /= 2; }
         while (bpm > 180) { bpm /= 2; beat *= 2; }
@@ -202,7 +193,9 @@ public static class ShowGenerator
                     Add(Snap(t0), pal.Pump, 25);
                     break;
                 case BarKind.Break:
-                    Add(Snap(t0), pal.Pump, 40);
+                    // rustig stuk (intro, zang): zacht wisselen tussen pomp- en dropkleur, om de 2 beats, geen tikken
+                    Add(Snap(t0), pal.Pump, 60);
+                    Add(Snap(t0 + 2 * beat), pal.Heavy, 45);
                     break;
                 case BarKind.Drop:
                     // zware drop: blauw met een donkere tik op beat 1 en 3; om de maat amber tussen het blauw op beat 3
@@ -298,7 +291,7 @@ public static class ShowGenerator
             switch (a.Bars[i])
             {
                 case BarKind.Silent: Add(pal.Pump, 25, len); break;
-                case BarKind.Break: Add(pal.Pump, 40, len); break;
+                case BarKind.Break: Add(pal.Pump, 60, len / 2); Add(pal.Heavy, 45, len - len / 2); break;
                 case BarKind.Groove: Add(pal.Pump, 100, len / 2); Add(pal.Main, 100, len - len / 2); break;
                 case BarKind.Melodic: Add(pal.Main, 100, len); break;
                 case BarKind.Drop: Add(pal.Heavy, 100, len); break;
@@ -337,6 +330,64 @@ public static class ShowGenerator
             y[i] = (float)(s / (b - a));
         }
         return y;
+    }
+
+    /// <summary>Beatlengte (ms) die het best bij de kicks past.</summary>
+    internal static double BestBeat(IReadOnlyList<long> kicks, long startMs, long endMs)
+    {
+        if (kicks.Count < 6) return 375;   // te weinig kicks: 160 BPM
+        var first = kicks[0]; var last = kicks[^1];
+        double best = 375, bestScore = double.MinValue;
+        for (var b = 285.0; b <= 700.0; b += 0.25)
+        {
+            // fase: histogram van (kick mod beat) met een zachte piek per kick
+            var bins = (int)Math.Ceiling(b);
+            var hist = new double[bins];
+            foreach (var k in kicks)
+            {
+                var r = (int)Math.Round(k % b);
+                for (var d = -24; d <= 24; d += 2) hist[((r + d) % bins + bins) % bins] += Math.Exp(-(d * d) / 200.0);
+            }
+            var phase = Array.IndexOf(hist, hist.Max());
+            // kicks op het rooster en beats zonder kick
+            var matched = 0;
+            foreach (var k in kicks)
+            {
+                var d = ((k - phase) % b + b) % b; d = Math.Min(d, b - d);
+                if (d <= 28) matched++;
+            }
+            var startBeat = Math.Ceiling((first - phase) / b); var endBeat = Math.Floor((last - phase) / b);
+            var grid = Math.Max(1, endBeat - startBeat + 1);
+            var j = 0; var filled = 0;
+            for (var g = startBeat; g <= endBeat; g++)
+            {
+                var t = phase + g * b;
+                while (j < kicks.Count && kicks[j] < t - 28) j++;
+                if (j < kicks.Count && Math.Abs(kicks[j] - t) <= 28) filled++;
+            }
+            var score = matched / (double)kicks.Count - 0.6 * (1 - filled / grid);
+            if (score > bestScore + 1e-9) { bestScore = score; best = b; }
+        }
+        // Verfijnen: rechte lijn door de kicks die op het rooster vallen (beatnummer → tijd)
+        for (var round = 0; round < 2; round++)
+        {
+            var bins = (int)Math.Ceiling(best); var hist = new double[bins];
+            foreach (var k in kicks) { var r = (int)Math.Round(k % best); for (var d = -24; d <= 24; d += 2) hist[((r + d) % bins + bins) % bins] += Math.Exp(-(d * d) / 200.0); }
+            var phase = Array.IndexOf(hist, hist.Max());
+            var pts = new List<(double n, double t)>();
+            foreach (var k in kicks)
+            {
+                var nIdx = Math.Round((k - phase) / best);
+                if (Math.Abs(k - (phase + nIdx * best)) <= 28) pts.Add((nIdx, k));
+            }
+            if (pts.Count < 6) break;
+            double mn = pts.Average(p => p.n), mt = pts.Average(p => p.t);
+            double sxy = pts.Sum(p => (p.n - mn) * (p.t - mt)), sxx = pts.Sum(p => (p.n - mn) * (p.n - mn));
+            if (sxx <= 0) break;
+            var slope = sxy / sxx;
+            if (Math.Abs(slope - best) < best * 0.03) best = slope;
+        }
+        return best;
     }
 
     /// <summary>Hi-hats en ander hoog getik: tweede verschil (versterkt hoge tonen, dempt bas en melodie sterk).</summary>
