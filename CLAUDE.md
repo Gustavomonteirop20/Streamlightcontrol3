@@ -24,7 +24,7 @@ Govee-lampen aan met lichtshows. **De gebruiker schrijft Nederlands; de hele app
 - GitHub-workflow **Bouwcontrole** (`.github/workflows/build.yml`) draait bij elke push op Windows: WPF-build, alle tests,
   `Tests/SoundCheck` (mp3/m4a lezen via NAudio) en `Tests/ThemeCheck` (echte stijlen met elk thema).
 - Bij elke nieuwe versie: `<Version>` in `StreamLightControl2.csproj` ophogen en een stukje bovenaan `README-NL.txt` schrijven.
-- Instellingen wijzigen van vorm → nieuwe migratie in `SettingsStore.Migrate` en `AppSettings.Version` ophogen (nu 34).
+- Instellingen wijzigen van vorm → nieuwe migratie in `SettingsStore.Migrate` en `AppSettings.Version` ophogen (nu 35).
   Eigen regels/shows van de gebruiker blijven altijd behouden.
 - Nieuwe Core-bestanden die bestanden lezen/schrijven: `using System.IO;` toevoegen (WPF heeft die niet standaard).
 - In knopstijlen wordt `Tag` als icoonletter getoond: gebruik `Tag` nooit voor data.

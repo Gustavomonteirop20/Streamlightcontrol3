@@ -134,12 +134,21 @@ public sealed class LightingOptions : ObservableObject
     /// <summary>Pauze na een commando zoals de engine hem gebruikt: het realtime-protocol is gemaakt voor ±30 beelden per seconde.</summary>
     [JsonIgnore] public int EffectiveCommandDelayMs => DirectColor ? Math.Min(CommandDelayMs, 25) : CommandDelayMs;
 
-    private bool _limitStrobes;
+    private bool _limitStrobes = true;
     private int _showBrightness = 60;
     /// <summary>Helderheid van alle lichtshows en de Spotify-modus (%). Lager = rustiger voor de streamcamera.</summary>
     public int ShowBrightness { get => _showBrightness; set => Set(ref _showBrightness, Math.Clamp(value, 10, 100)); }
     /// <summary>Strobes beperken tot 3 flitsen per seconde (snelle strobes kunnen bij gevoelige kijkers klachten geven).</summary>
     public bool LimitStrobes { get => _limitStrobes; set => Set(ref _limitStrobes, value); }
+
+    private int _maxFlashesPerSecond = 2;
+    /// <summary>Hoeveel flitsen (wit of zwart) per seconde een show mag geven. Onder de 3 is veilig voor kijkers
+    /// die gevoelig zijn voor flitslicht; hoger kan, na een waarschuwing.</summary>
+    public int MaxFlashesPerSecond
+    {
+        get => _maxFlashesPerSecond;
+        set { if (Set(ref _maxFlashesPerSecond, Math.Clamp(value, 1, 8))) LimitStrobes = _maxFlashesPerSecond < 3; }
+    }
 
     /// <summary>Hoe het 'uit'-deel van een flits wordt gemaakt.</summary>
     public FlashMode FlashMode { get => _flashMode; set => Set(ref _flashMode, value); }
@@ -331,7 +340,7 @@ public sealed class OverlayOptions : ObservableObject
 
 public sealed class AppSettings
 {
-    public int Version { get; set; } = 34;
+    public int Version { get; set; } = 35;
     public BetterTokOptions BetterTok { get; set; } = new();
     public ObservableCollection<GoveeDeviceConfig> Devices { get; set; } = new();
     public ObservableCollection<LightShow> Shows { get; set; } = new();

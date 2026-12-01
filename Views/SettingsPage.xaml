@@ -90,9 +90,14 @@
                         <TextBlock Text="Geldt voor alle lichtshows, song-shows en de Spotify-modus. Is het licht te fel voor je streamcamera (overbelicht, flikkert)? Zet dit lager. Standaard 60 %."
                                    Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,16"/>
 
-                        <CheckBox Style="{StaticResource Switch}" Content="Strobes beperken (max. 3 flitsen per seconde)" IsChecked="{Binding Settings.Lighting.LimitStrobes}" Margin="0,0,0,4"/>
-                        <TextBlock Text="Snelle witte strobes kunnen bij kijkers die gevoelig zijn voor flitslicht klachten geven. Zet dit aan als je dat wilt voorkomen; de shows blijven verder hetzelfde."
-                                   Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,16"/>
+                        <Grid>
+                            <TextBlock Text="Flitsen per seconde (maximaal)" Style="{StaticResource FieldLabel}"/>
+                            <TextBlock HorizontalAlignment="Right" Style="{StaticResource Caption}"><Run Text="{Binding Settings.Lighting.MaxFlashesPerSecond, Mode=OneWay}"/><Run Text=" per seconde"/></TextBlock>
+                        </Grid>
+                        <Slider x:Name="FlashSlider" Minimum="1" Maximum="8" TickFrequency="1" IsSnapToTickEnabled="True"
+                                Value="{Binding Settings.Lighting.MaxFlashesPerSecond}" ValueChanged="FlashSlider_ValueChanged"/>
+                        <TextBlock x:Name="FlashHint" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,16"
+                                   Text="Witte en zwarte flitsen in shows die precies afspelen en in nieuwe shows van de showmaker. 1–2 per seconde is veilig voor kijkers die gevoelig zijn voor flitslicht."/>
 
                         <TextBlock Text="Na een lichtshow" Style="{StaticResource FieldLabel}"/>
                         <ComboBox x:Name="RestoreCombo" ItemsSource="{x:Static local:Options.RestoreModeList}" DisplayMemberPath="Label" SelectedValuePath="Value"

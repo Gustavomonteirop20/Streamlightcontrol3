@@ -243,7 +243,7 @@ public partial class LightShowsPage : UserControl, IPageActivated
             {
                 var (mono, rate) = SoundDecoder.Decode(path);
                 var analysis = ShowGenerator.Analyze(mono, rate);
-                return (ShowGenerator.Generate(analysis, name, paletteKey, style), analysis);
+                return (ShowGenerator.Generate(analysis, name, paletteKey, style, S.Settings.Lighting.MaxFlashesPerSecond), analysis);
             });
             show.Name = UniqueName(show.Name);
             // Snelle of veilige versie, net als de andere shows

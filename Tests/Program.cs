@@ -140,7 +140,7 @@ TestSync("Opslag: versie 4 → 5 vervangt oude coin-bereiken door de BetterTok-r
     s.Triggers.Add(new EventTrigger { Name = "Mijn Rose", EventType = EventTypes.Gift, GiftNames = "Rose", ShowId = "preset-police" });
     SettingsStore.Migrate(s);
     SettingsStore.EnsureDefaults(s, false);
-    Eq(34, s.Version);
+    Eq(35, s.Version);
     True(s.Triggers.All(t => t.Name != "Gift 100–499 coins"), "oude standaard weg");
     Eq(14999, s.Triggers.Single(t => t.Id == "tf-10000").MaxCoins, "bestaande regel bijgewerkt");
     True(s.Triggers.Any(t => t.Name == "Mijn Rose"), "eigen regel blijft");
@@ -522,7 +522,7 @@ TestSync("Opslag: versie 9 → 10: Rave-varianten weg, koppelingen omgezet, 4 wi
     s.Shows.Add(new LightShow { Id = "preset-song-numb-rave", Name = "♪ Numb · Rave", PresetKey = "song-numb-rave" });
     s.Triggers.Add(new EventTrigger { Name = "eigen", EventType = EventTypes.Gift, GiftNames = "Rose", ShowId = "preset-song-numb-rave" });
     SettingsStore.Migrate(s);
-    Eq(34, s.Version);
+    Eq(35, s.Version);
     Eq(0, s.Shows.Count(x => x.PresetKey.EndsWith("-rave")), "Rave-shows weg");
     Eq("preset-song-numb", s.Triggers.Single(t => t.Name == "eigen").ShowId, "koppeling omgezet");
     Eq(550, s.Lighting.MinChangeMs, "versie 12 zet de limiet op 550 ms");
@@ -536,7 +536,7 @@ TestSync("Opslag: versie 11 → 12: limiet 550 ms, songs en presets vernieuwd, e
     var police = Presets.Create(Presets.Police); police.Steps[0].DurationMs = 320; s.Shows.Add(police);
     var song = Presets.Create("song-numb"); song.Steps.Add(LightStep.Color("#FF0000", 100, 100, 1, 0)); s.Shows.Add(song);
     SettingsStore.Migrate(s);
-    Eq(34, s.Version);
+    Eq(35, s.Version);
     Eq(550, s.Lighting.MinChangeMs);
     Eq(600, s.Shows.Single(x => x.PresetKey == Presets.Police).Steps[0].DurationMs, "Police vernieuwd");
     Eq(Presets.Create("song-numb").Steps.Count, s.Shows.Single(x => x.PresetKey == "song-numb").Steps.Count, "song vernieuwd");
@@ -554,7 +554,7 @@ TestSync("Opslag: versie 3 → 4 zet snelle flitsmodus aan en vernieuwt Police",
     s.Shows.Add(oldPolice);
     SettingsStore.Migrate(s);
     Eq(FlashMode.Black, s.Lighting.FlashMode);
-    Eq(34, s.Version);
+    Eq(35, s.Version);
     True(s.Shows.Single(x => x.PresetKey == Presets.Police).Steps.Count > 1, "Police vernieuwd");
 });
 
@@ -951,7 +951,7 @@ Test("DonateWave: 401 stopt met vragen, 429 wacht, netwerkfout probeert opnieuw 
 TestSync("Opslag: versie 23 → 24 zet naam/bedrag-tijd op 2 s, eigen waarde blijft", () =>
 {
     var s = DefaultSettings(); s.DonateWave.AlertGapMs = 300; s.Version = 23; SettingsStore.Migrate(s);
-    Eq(34, s.Version);
+    Eq(35, s.Version);
     Eq(3240, s.DonateWave.AlertGapMs, "via 2000 naar de gemeten 3240");
     var s2 = DefaultSettings(); s2.DonateWave.AlertGapMs = 1500; s2.Version = 23; SettingsStore.Migrate(s2);
     Eq(1500, s2.DonateWave.AlertGapMs, "zelf ingesteld blijft");
@@ -961,7 +961,7 @@ TestSync("Opslag: versie 25 → 26 zet DonateWave-tijden op de metingen, eigen w
 {
     var s = DefaultSettings(); s.DonateWave.OverlayDelayMs = 250; s.DonateWave.AlertGapMs = 2000; s.DonateWave.BetweenAnimationsMs = 1200;
     s.Version = 25; SettingsStore.Migrate(s);
-    Eq(34, s.Version);
+    Eq(35, s.Version);
     Eq(0, s.DonateWave.OverlayDelayMs); Eq(3240, s.DonateWave.AlertGapMs); Eq(1735, s.DonateWave.BetweenAnimationsMs);
     var s2 = DefaultSettings(); s2.DonateWave.OverlayDelayMs = 400; s2.DonateWave.AlertGapMs = 2500; s2.DonateWave.BetweenAnimationsMs = 900;
     s2.Version = 25; SettingsStore.Migrate(s2);
@@ -974,7 +974,7 @@ TestSync("Opslag: versie 22 → 23 werkt gemeten animatietijden bij, zelf afgest
     s.Triggers.Single(t => t.Id == "tw-special-desertking").StartDelayMs = 10560;   // oude meting
     s.Triggers.Single(t => t.Id == "tw-special-spikygroove").StartDelayMs = 8200;   // zelf afgesteld
     s.Version = 22; SettingsStore.Migrate(s);
-    Eq(34, s.Version);
+    Eq(35, s.Version);
     Eq(10560, s.Triggers.Single(t => t.Id == "tw-special-desertking").StartDelayMs, "videoduur (na alle updates)");
     Eq(8200, s.Triggers.Single(t => t.Id == "tw-special-spikygroove").StartDelayMs, "eigen afstelling blijft");
 });
@@ -1000,7 +1000,7 @@ TestSync("Opslag: versie 17 → 18 voegt de DonateWave-regels toe zonder eigen r
     var mine = new EventTrigger { Name = "Mijn tip-regel", EventType = EventTypes.Tip, MinCoins = 2000, ShowId = "preset-party" };
     s.Triggers.Add(mine); var count = s.Triggers.Count;
     s.Version = 17; SettingsStore.Migrate(s);
-    Eq(34, s.Version); Eq(count + 14, s.Triggers.Count, "14 regels erbij (3 bedragen + shout-out + 10 specials)");
+    Eq(35, s.Version); Eq(count + 14, s.Triggers.Count, "14 regels erbij (3 bedragen + shout-out + 10 specials)");
     Eq(2000, mine.MinCoins, "eigen regel ongewijzigd");
     SettingsStore.Migrate(s); Eq(count + 14, s.Triggers.Count, "niet dubbel");
 });
@@ -1397,7 +1397,7 @@ TestSync("Opslag: versie 31 → 32 zet Nick z'n eigen regel op de nieuwe show, o
     foreach (var x in s2.Triggers.Where(x => x.Id == "te-nickstreams2").ToList()) s2.Triggers.Remove(x);
     s2.Version = 31; SettingsStore.Migrate(s2);
     Eq(1, s2.Triggers.Count(x => x.Id == "te-nickstreams2"));
-    Eq(34, s2.Version);
+    Eq(35, s2.Version);
 });
 
 Test("Precies afspelen: elke stap op zijn moment, hele strip één kleur, kleur B om-en-om op de zones", async () =>
@@ -1537,6 +1537,46 @@ TestSync("Showmaker festival: flitsen op de drop, kleur op elke kick, black-out 
         True(dropColors >= 3, $"{pal.Key}: drop in {dropColors} kleuren");
         True(show.Steps.Count >= 4 * a.Bars.Count, $"{pal.Key}: veel gebeurt ({show.Steps.Count} stappen)");
         True(Presets.ParseData(show.SafeData).All(st => st.DurationMs >= 550 && st.ColorHex != "#FFFFFF"), "veilige versie zonder flitsen");
+    }
+});
+
+TestSync("Flitslimiet: showmaker houdt zich aan de instelling (standaard 2, hoger alleen als gekozen)", () =>
+{
+    var (x, rate, _) = SynthSong();
+    var a = ShowGenerator.Analyze(x, rate);
+    int MaxPerSecond(LightShow sh)
+    {
+        long t = 0; var f = new List<long>();
+        foreach (var st in sh.Steps) { if (st.ColorHex == "#FFFFFF" || st.Kind == StepKind.Off) f.Add(t); t += st.DurationMs; }
+        return f.Count == 0 ? 0 : f.Max(o => f.Count(y => y >= o && y < o + 1000));
+    }
+    var safe = ShowGenerator.Generate(a, "x", "nick", ShowStyle.Festival);
+    var wild = ShowGenerator.Generate(a, "x", "nick", ShowStyle.Festival, 4);
+    True(MaxPerSecond(safe) <= 2, $"standaard ≤ 2 ({MaxPerSecond(safe)})");
+    True(MaxPerSecond(wild) <= 4 && MaxPerSecond(wild) >= 3, $"op 4 gezet: 3–4 ({MaxPerSecond(wild)})");
+    True(wild.Steps.Count(st => st.ColorHex == "#FFFFFF") > safe.Steps.Count(st => st.ColorHex == "#FFFFFF"), "meer flitsen als de limiet hoger staat");
+    var o = new LightingOptions(); Eq(2, o.MaxFlashesPerSecond); True(o.LimitStrobes, "2 = strobes beperkt");
+    o.MaxFlashesPerSecond = 20; Eq(8, o.MaxFlashesPerSecond, "hooguit 8"); True(!o.LimitStrobes, "hoger = niet beperkt");
+    o.MaxFlashesPerSecond = 0; Eq(1, o.MaxFlashesPerSecond, "minstens 1");
+});
+
+Test("Flitslimiet bij afspelen: snelle flitsen in een show worden tegengehouden volgens de instelling", async () =>
+{
+    foreach (var max in new[] { 2, 5 })
+    {
+        using var lamp = new FakeGoveeDevice(ScanPort, ControlPort, ListenPort);
+        using var govee = NewGovee();
+        var opts = new LightingOptions { ShowBrightness = 100, CommandDelayMs = 20, LatencyMs = 0, ZoneEffects = false, CalmShows = true, MaxFlashesPerSecond = max };
+        var engine = new LightShowEngine(govee, () => opts);
+        var show = new LightShow { Id = "f", Name = "Flitsen", PlayExact = true };
+        show.Steps.Clear();
+        for (var i = 0; i < 12; i++) { show.Steps.Add(LightStep.Color("#FFFFFF", 70)); show.Steps.Add(LightStep.Color("#FF0000", 80)); }
+        var whites = new List<long>(); var sw = Stopwatch.StartNew();
+        engine.Frame += f => { if (f.ColorHex == "#FFFFFF") lock (whites) whites.Add(sw.ElapsedMilliseconds); };
+        await engine.PlayAsync(show, new[] { "127.0.0.1" }, CancellationToken.None);
+        var most = whites.Count == 0 ? 0 : whites.Max(w => whites.Count(y => y >= w && y < w + 1000));
+        True(most <= max, $"limiet {max}: hooguit {max} per seconde (was {most})");
+        True(most >= Math.Min(max, 3) - 1, $"limiet {max}: de toegestane flitsen komen wel ({most})");
     }
 });
 
@@ -1736,7 +1776,7 @@ TestSync("Alleen zichtbare zones: instelling, restkleur en migratie naar versie 
     s.Version = 33; SettingsStore.Migrate(s);
     True(s.Devices.Single(x => x.Ip == "1.2.3.4").OnlyVisibleZones, "zones ingevuld → aan");
     True(!s.Devices.Single(x => x.Ip == "1.2.3.5").OnlyVisibleZones, "geen zones → uit");
-    Eq(34, s.Version);
+    Eq(35, s.Version);
     var back = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(System.Text.Json.JsonSerializer.Serialize(s, SettingsStore.JsonOptions), SettingsStore.JsonOptions)!;
     True(back.Devices.Single(x => x.Ip == "1.2.3.4").OnlyVisibleZones, "bewaard");
 });
@@ -1749,7 +1789,7 @@ TestSync("Opslag: versie 30 → 31 voegt de binnenkomst van Martin toe, eigen re
     s.Version = 30; SettingsStore.Migrate(s);
     Eq(1, s.Triggers.Count(t => t.Id == "te-martin"), "Martin toegevoegd");
     Eq("thomas, tommie", s.Triggers.Single(t => t.Id == "te-thomas").MatchText, "aanpassing Thomas blijft");
-    Eq(34, s.Version);
+    Eq(35, s.Version);
     SettingsStore.Migrate(s);
     Eq(1, s.Triggers.Count(t => t.Id == "te-martin"), "niet dubbel");
 });
@@ -1835,7 +1875,7 @@ TestSync("Opslag: versie 26 → 28 voegt de binnenkomst-regels toe (één keer)"
     var s = DefaultSettings();
     foreach (var t in s.Triggers.Where(t => t.Id.StartsWith("te-")).ToList()) s.Triggers.Remove(t);
     s.Version = 26; SettingsStore.Migrate(s);
-    Eq(34, s.Version);
+    Eq(35, s.Version);
     Eq(4, s.Triggers.Count(t => t.Id.StartsWith("te-")));
     SettingsStore.Migrate(s);
     Eq(4, s.Triggers.Count(t => t.Id.StartsWith("te-")), "niet dubbel");
@@ -2697,7 +2737,7 @@ Test("Engine: strip A/B om-en-om met 2 lampen (geen segmenten), 1 lamp = hele st
 {
     using var lamp = new FakeGoveeDevice(ScanPort, ControlPort, ListenPort);
     using var lamp2 = new FakeGoveeDevice(ScanPort, ControlPort, ListenPort, "127.0.0.2");
-    var opts = new LightingOptions { ShowBrightness = 100, CommandDelayMs = 80, MinChangeMs = 40, DirectColor = true };
+    var opts = new LightingOptions { ShowBrightness = 100, CommandDelayMs = 80, MinChangeMs = 40, DirectColor = true, LimitStrobes = false };   // test van wat de engine kan; standaard staan strobes beperkt
     var engine = new LightShowEngine(NewGovee(), () => opts);
     var show = new LightShow { Steps = new ObservableCollection<LightStep> { LightStep.Split("#FF0000", "#00E5FF", 188), LightStep.Split("#00E5FF", "#FF0000", 188) } };
     await engine.PlayAsync(show, new[] { "127.0.0.1", "127.0.0.2" }, CancellationToken.None);
@@ -2739,7 +2779,7 @@ TestSync("Opslag: versie 13 → 14: rave-shows en geen snelheidslimiet bij direc
     s.Lighting.DirectColor = true; s.Lighting.MinChangeMs = 300;
     var old = Presets.Create("song-numb"); old.Steps.RemoveAt(0); s.Shows.Add(old);
     SettingsStore.Migrate(s);
-    Eq(34, s.Version);
+    Eq(35, s.Version);
     Eq(40, s.Lighting.MinChangeMs);
     ShowTiers.Apply(s);
     Eq(Presets.ToData(Presets.Create("song-numb", true).Steps), Presets.ToData(s.Shows[0].Steps), "rave-versie actief");
@@ -2772,7 +2812,7 @@ TestSync("Opslag: versie 12 → 13: songs krijgen twee versies, direct springen 
     s.Lighting.MinChangeMs = 550;
     var old = Presets.Create("song-numb"); old.FastData = ""; old.SafeData = ""; old.Steps.RemoveAt(0); s.Shows.Add(old);
     SettingsStore.Migrate(s);
-    Eq(34, s.Version);
+    Eq(35, s.Version);
     Eq(40, s.Lighting.MinChangeMs, "versie 13 zet 300, versie 14 daarna 40");
     True(s.Shows[0].HasTiers, "song heeft club + veilig");
     ShowTiers.Apply(s);
@@ -2862,7 +2902,7 @@ TestSync("Opslag: versie 15 → 16 voegt alle dono-sounds toe, koppelt ze zoals 
     s.Triggers.Add(new EventTrigger { Name = "Mijn eigen regel", EventType = EventTypes.Gift, GiftNames = "Leeuw", ShowId = weg.Id });
     var t30000 = s.Triggers.Single(t => t.Id == "tf-30000"); t30000.ShowId = "preset-megagift"; t30000.Name = "Gift 30000+ coins";
     SettingsStore.Migrate(s); SettingsStore.EnsureDefaults(s, false);
-    Eq(34, s.Version);
+    Eq(35, s.Version);
     Eq(50, s.Shows.Count(x => x.PresetKey.StartsWith("song-")), "50 song-shows");
     True(s.Shows.All(x => x.PresetKey != "song-oud"), "sound die niet meer bestaat is weg");
     True(s.Triggers.All(t => t.Id != "tf-oud"), "standaardkoppeling naar die sound is weg");

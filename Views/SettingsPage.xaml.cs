@@ -19,6 +19,7 @@ public partial class SettingsPage : UserControl
         DataPath.Text = C.Store.DataDirectory;
         UpdateRestore();
         InitThemes();
+        Loaded += (_, _) => UpdateFlashHint();
         CurrentVersionRun.Text = App.Updater.CurrentVersion;
         App.Updater.PropertyChanged += (_, _) => Dispatcher.BeginInvoke(RefreshUpdate);
         RefreshUpdate();
@@ -172,6 +173,44 @@ public partial class SettingsPage : UserControl
     {
         var path = Path.Combine(C.Store.DataDirectory, $"backup-{DateTime.Now:yyyyMMdd-HHmmss}.json");
         C.Store.ExportTo(path);
+    }
+
+    // ---------------------------------------------------------------- flitsen
+
+    private bool _flashWarned;
+    private bool _flashReverting;
+
+    private void FlashSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (!IsLoaded || _flashReverting) { UpdateFlashHint(); return; }
+        if (e.NewValue >= 3 && e.OldValue < 3 && !_flashWarned)
+        {
+            var answer = MessageBox.Show(Window.GetWindow(this)!,
+                "3 of meer flitsen per seconde kunnen bij kijkers met fotogevoelige epilepsie een aanval uitlokken. " +
+                "Daarom houden tv en grote streamers zich aan minder dan 3 per seconde.\n\n" +
+                "Weet je zeker dat je meer flitsen wilt toestaan?",
+                "Waarschuwing: veel flitsen", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+            if (answer != MessageBoxResult.Yes)
+            {
+                _flashReverting = true;
+                C.Settings.Lighting.MaxFlashesPerSecond = 2;
+                _flashReverting = false;
+                UpdateFlashHint();
+                return;
+            }
+            _flashWarned = true;
+        }
+        UpdateFlashHint();
+    }
+
+    private void UpdateFlashHint()
+    {
+        if (FlashHint == null) return;
+        var high = C.Settings.Lighting.MaxFlashesPerSecond >= 3;
+        FlashHint.Text = high
+            ? "Let op: meer dan 2 flitsen per seconde. Kijkers die gevoelig zijn voor flitslicht kunnen hier klachten van krijgen. Zet terug op 2 als je twijfelt."
+            : "Witte en zwarte flitsen in shows die precies afspelen en in nieuwe shows van de showmaker. 1–2 per seconde is veilig voor kijkers die gevoelig zijn voor flitslicht.";
+        FlashHint.Foreground = (System.Windows.Media.Brush)FindResource(high ? "WarningBrush" : "Text3Brush");
     }
 
     // ---------------------------------------------------------------- thema

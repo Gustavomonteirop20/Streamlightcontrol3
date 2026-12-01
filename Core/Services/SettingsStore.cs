@@ -437,7 +437,15 @@ public sealed class SettingsStore : IDisposable
             s.Version = 34;
             changed = true;
         }
-        if (changed && s.Version < 34) s.Version = 34;
+        if (startVersion < 35)
+        {
+            // Versie 35: flitslimiet als schuif (standaard veilig: hooguit 2 flitsen per seconde)
+            s.Lighting.MaxFlashesPerSecond = 2;
+            s.Lighting.LimitStrobes = true;
+            s.Version = 35;
+            changed = true;
+        }
+        if (changed && s.Version < 35) s.Version = 35;
         return changed;
     }
 

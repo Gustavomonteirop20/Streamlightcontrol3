@@ -279,6 +279,7 @@ public sealed class LightShowEngine
         var margin = hires.Active ? 10 : 20;
         var clock = Stopwatch.StartNew();
         long lastWhite = long.MinValue / 2;
+        var flashTimes = new List<long>();
         try
         {
             for (var rep = 0; rep < show.Repeats; rep++)
@@ -297,7 +298,13 @@ public sealed class LightShowEngine
                     (byte r, byte g, byte b) a = off ? ((byte)0, (byte)0, (byte)0) : Scale(ColorUtil.ParseHex(step.ColorHex), step.Brightness / 100.0 * master);
                     var b = !off && step.IsSplit ? Scale(ColorUtil.ParseHex(step.ColorHex2), step.Brightness / 100.0 * master) : a;
                     var white = !off && step.ColorHex == "#FFFFFF";
-                    if (white && opt.LimitStrobes && start - lastWhite < 333) { await HoldUntil(clock, at, token); continue; }
+                    // Flitslimiet (instelling): te veel witte of zwarte flitsen binnen 1 s → het licht blijft zoals het was
+                    if (white || off)
+                    {
+                        flashTimes.RemoveAll(ft => start - ft >= 1000);
+                        if (flashTimes.Count >= opt.MaxFlashesPerSecond && step.DurationMs < 400) { await HoldUntil(clock, at, token); continue; }
+                        flashTimes.Add(start);
+                    }
                     if (white) lastWhite = start;
                     await HoldPrecise(clock, Math.Max(start, -opt.LatencyMs - Math.Max(0, startOffsetMs)), margin, token);
                     Emit(show, i, rep, ColorUtil.ToHex(a.r, a.g, a.b), off ? 0 : step.Brightness, !off,

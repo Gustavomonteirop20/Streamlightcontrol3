@@ -157,10 +157,10 @@ public static class ShowGenerator
     public static LightShow Generate(float[] mono, int sampleRate, string name, string paletteKey = "nick") =>
         Generate(Analyze(mono, sampleRate), name, paletteKey);
 
-    public static LightShow Generate(SoundAnalysis a, string name, string paletteKey = "nick", ShowStyle style = ShowStyle.Video)
+    public static LightShow Generate(SoundAnalysis a, string name, string paletteKey = "nick", ShowStyle style = ShowStyle.Video, int maxFlashesPerSecond = MaxFlashesPerSecond)
     {
         var pal = Palettes.FirstOrDefault(p => p.Key == paletteKey) ?? Palettes[0];
-        var fast = style == ShowStyle.Festival ? Finish(FestivalRaw(a, pal), a, pal) : Steps(a, pal);
+        var fast = style == ShowStyle.Festival ? Finish(FestivalRaw(a, pal), a, pal, Math.Clamp(maxFlashesPerSecond, 1, 8)) : Steps(a, pal);
         var safe = SafeSteps(a, pal);
         var show = new LightShow
         {
@@ -217,12 +217,9 @@ public static class ShowGenerator
                         var t = Snap(t0 + bt * beat);
                         var col = cycle[(bt + dropCount) % 4];
                         var beams = dropCount % 2 == 0 && bt % 2 == 1;   // twee kleuren om-en-om, als lasers
-                        if (bt % 2 == 0)
-                        {
-                            Add(t, "#FFFFFF", 100, flash: true);
-                            Add(t + (first && bt == 0 ? 160 : FlashMs), col, 100, beams ? pal.Pump : null);
-                        }
-                        else Add(t, col, 100, beams ? (col == pal.Pump ? pal.Heavy : pal.Pump) : null);
+                        // flits op elke kick; de flitslimiet laat er zoveel door als is ingesteld
+                        Add(t, "#FFFFFF", 100, flash: true);
+                        Add(t + (first && bt == 0 ? 160 : FlashMs), col, 100, beams ? (col == pal.Pump ? pal.Heavy : pal.Pump) : null);
                     }
                     break;
                 }
@@ -233,7 +230,7 @@ public static class ShowGenerator
                     {
                         var t = Snap(t0 + bt * beat);
                         var col = bt % 2 == 0 ? pal.Main : pal.Pump;
-                        if (bt == 0 && grooveCount % 2 == 1) { Add(t, "#FFFFFF", 100, flash: true); Add(t + FlashMs, col); }
+                        if (bt % 2 == 0) { Add(t, "#FFFFFF", 100, flash: true); Add(t + FlashMs, col); }
                         else Add(t, col, bt % 2 == 0 ? 100 : 80);
                     }
                     break;
@@ -246,7 +243,12 @@ public static class ShowGenerator
                     break;
                 case BarKind.Build:
                     // versnellen: halve beats in twee kleuren, laatste beat black-out → de drop slaat in met een flits
-                    for (var h = 0; h < 6; h++) Add(Snap(t0 + h * beat / 2), h % 2 == 0 ? pal.Main : pal.Pump, 100 - h * 6);
+                    for (var h = 0; h < 6; h++)
+                    {
+                        var t = Snap(t0 + h * beat / 2);
+                        if (h >= 4) { Add(t, "#FFFFFF", 100, flash: true); Add(t + FlashMs, h % 2 == 0 ? pal.Main : pal.Pump); }
+                        else Add(t, h % 2 == 0 ? pal.Main : pal.Pump, 100 - h * 6);
+                    }
                     Add(Snap(t0 + 3 * beat), "#000000", 1, off: true);
                     break;
             }
@@ -256,7 +258,7 @@ public static class ShowGenerator
     }
 
     /// <summary>Losse momenten → stappen: op volgorde, hooguit 2 flitsen (wit of zwart) per seconde, geen te korte stappen.</summary>
-    private static List<LightStep> Finish(List<Raw> raw, SoundAnalysis a, GeneratorPalette pal)
+    private static List<LightStep> Finish(List<Raw> raw, SoundAnalysis a, GeneratorPalette pal, int maxFlashes)
     {
         raw = raw.Where(r => r.At >= 0 && r.At <= a.DurationMs).OrderBy(r => r.At).ToList();
         var steps = new List<LightStep>();
@@ -267,7 +269,7 @@ public static class ShowGenerator
             var dur = (int)(raw[i + 1].At - r.At);
             if (dur <= 0) continue;
             var isFlash = r.Flash || r.Off;
-            var allowed = !isFlash || flashes.Count(d => r.At - d < 1000) < MaxFlashesPerSecond;
+            var allowed = !isFlash || flashes.Count(d => r.At - d < 1000) < maxFlashes;
             LightStep st;
             if (!allowed)
             {
